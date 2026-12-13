@@ -8,6 +8,7 @@ import 'src/interfaces/user.dart';
 import 'src/kuebiko_config.dart';
 import 'src/kuebiko_http_client.dart';
 import 'src/models/mysql_config.dart';
+import 'src/models/redis_config.dart';
 import 'src/models/server_settings.dart';
 import 'src/models/settings.dart';
 import 'src/models/smtp_config.dart';
@@ -27,6 +28,8 @@ export 'src/models/conversion.dart';
 export 'src/models/book_meta.dart' show BookMeta;
 export 'src/models/book_hints.dart' show BookHints;
 export 'src/models/mysql_config.dart' show MysqlConfig;
+export 'src/models/redis_config.dart' show RedisConfig;
+export 'src/models/device.dart' show Device;
 export 'src/models/download.dart';
 export 'src/models/client.dart';
 export 'src/models/upload.dart';
@@ -53,12 +56,13 @@ export 'src/exception/validation_exception.dart';
 
 /// First setup of a server. Needs the token printed by `php artisan init` (or SETUP_TOKEN) as
 /// [setupToken] or as API key of [config]. Creates the first administrator and stores the
-/// settings; the database is configured on the server through its environment, so
-/// [mysqlConfig] is ignored. Returns the id of the administrator.
+/// settings. [mysqlConfig] and [redisConfig] are needed unless the server was started with these
+/// connections (see `ServerStatus.connections`). Returns the id of the administrator.
 Future<int> setup({
   required KuebikoConfig config,
   SmtpConfig? smtpConfig,
-  @Deprecated('The server ignores it') MysqlConfig? mysqlConfig,
+  MysqlConfig? mysqlConfig,
+  RedisConfig? redisConfig,
   int? scanInterval,
   required Uri url,
   String? anilistToken,
@@ -84,6 +88,8 @@ Future<int> setup({
     return await Settings.setup(
         httpClient: httpClient,
         smtpConfig: smtpConfig,
+        mysqlConfig: mysqlConfig,
+        redisConfig: redisConfig,
         scanInterval: scanInterval,
         url: url,
         anilistToken: anilistToken,

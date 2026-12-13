@@ -105,6 +105,7 @@ Router registerRoutes() {
   app.get('/v1/status', (Request r) => json({
     'state': 'Running',
     'setup': true,
+    'connections': {'mysql': 'environment', 'redis': null},
     'docs': {'de': 'http://localhost/docs/de/', 'en': 'http://localhost/docs/en/', 'api': 'http://localhost/docs/api'}
   }));
   app.get('/v1/api-key', (Request r) => json({'token': apiKey}));

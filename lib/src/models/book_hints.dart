@@ -15,6 +15,9 @@ class BookHints {
   final String? language;
   final BookType? type;
 
+  /// Pages as the client counts them, the base of the reading progress.
+  final int? maxPage;
+
   BookHints({
     this.name,
     this.series,
@@ -22,7 +25,8 @@ class BookHints {
     this.author,
     this.isbn,
     this.language,
-    this.type
+    this.type,
+    this.maxPage
   });
 
   Map<String, dynamic> toMap() {
@@ -33,7 +37,8 @@ class BookHints {
       'author': author,
       'isbn': isbn,
       'language': language,
-      'type': type?.value
+      'type': type?.value,
+      'max_page': maxPage
     };
     data.removeWhere((key, value) => value == null || value == '');
     return data;

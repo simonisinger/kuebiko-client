@@ -45,6 +45,22 @@ void main() {
     expect(prefixed.toString(), 'https://example.org/kuebiko/v1/status?version=0.1');
   });
 
+  test('device name', () async {
+    KuebikoConfig umlauts = KuebikoConfig(
+        appName: 'TestApp', appVersion: Version(0, 1, 0), baseUrl: config.baseUrl, deviceName: 'Jörgs Gerät 📱'
+    );
+    expect(umlauts.userAgent, endsWith('Joergs Geraet ??'));
+    KuebikoClient client = await KuebikoClient.login(umlauts, 'test@example.com', 'test');
+    List<Device> devices = await client.devices();
+    expect(devices.single.id, 7);
+    expect(client.isCurrentDevice(devices.single), true);
+
+    KuebikoConfig browser = KuebikoConfig(
+        appName: 'TestApp', appVersion: Version(0, 1, 0), baseUrl: config.baseUrl, deviceName: 'd', userAgent: 'Mozilla/5.0'
+    );
+    expect(browser.copyWith(apiKey: 'a').userAgent, 'Mozilla/5.0');
+  });
+
   test('login', () async {
     expect(client.getConfig().apiKey, apiKey);
     expect(requests.any((r) => r.url.path == 'v1/api-key'), true);
@@ -136,6 +152,7 @@ void main() {
     expect(body, contains('name="number"\r\n\r\n1.5'));
     expect(body, contains('name="type"\r\n\r\nLight Novel'));
     expect(body, contains('name="author"\r\n\r\nMary Shelley'));
+    expect(body, contains('name="max_page"\r\n\r\n150'));
 
     Book book = await upload.book;
     expect(book.id, 1);
@@ -161,6 +178,7 @@ void main() {
     expect(bodies.last, {'action': 'retry', 'candidate': 0, 'name': 'Frankenstein'});
 
     expect(await client.status(), 'Running');
+    expect((await client.serverStatus()).connections, {'mysql': 'environment', 'redis': null});
     expect((await client.docs()).toString(), 'http://localhost/docs/api');
     DocumentationLinks docs = await client.documentationLinks();
     expect(docs.api.toString(), 'http://localhost/docs/api');
@@ -216,6 +234,18 @@ void main() {
     expect(bodies.last['smtp'], {'host': 'mail.example.org', 'port': 587, 'username': 'kuebiko', 'password': 'secret', 'encryption': 'STARTTLS'});
     expect(bodies.last['scan_interval'], 600);
     expect(bodies.last['anilist_token'], 'token');
+    expect(bodies.last['mysql'], {'host': 'db', 'port': 3306, 'database': 'kuebiko', 'username': 'u', 'password': 'p'});
+
+    await setup(
+        config: config,
+        setupToken: setupToken,
+        redisConfig: RedisConfig(host: 'redis', database: 2),
+        url: Uri.parse('https://kuebiko.example.org'),
+        adminUsername: 'admin',
+        adminEmail: 'admin@example.com',
+        adminPassword: 'Test123!'
+    );
+    expect(bodies.last['redis'], {'host': 'redis', 'port': 6379, 'database': 2});
     expect(bodies.last.containsKey('mysql'), false);
   });
 

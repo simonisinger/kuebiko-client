@@ -6,6 +6,7 @@ class KuebikoConfig {
   final Uri baseUrl;
   final String? apiKey;
   final String deviceName;
+  final String? _userAgent;
   final Version libraryVersion = Version(0, 2, 0);
 
   /// Prefix of every endpoint path (`/v1/...`).
@@ -20,8 +21,9 @@ class KuebikoConfig {
     required this.baseUrl,
     required this.deviceName,
     this.apiKey,
-    this.apiVersion = '0.1'
-  });
+    this.apiVersion = '0.1',
+    String? userAgent
+  }) : _userAgent = userAgent;
 
   KuebikoConfig copyWith({String? apiKey}) => KuebikoConfig(
       appName: appName,
@@ -29,13 +31,24 @@ class KuebikoConfig {
       baseUrl: baseUrl,
       deviceName: deviceName,
       apiKey: apiKey ?? this.apiKey,
-      apiVersion: apiVersion
+      apiVersion: apiVersion,
+      userAgent: _userAgent
   );
 
   /// The User-Agent sent with every request. API keys are bound to it by the server
   /// (`/v1/devices` lists it as `client`).
-  String get userAgent => appName + '/' + appVersion.toString() +
-      '(KuebikoDartClient/' + libraryVersion.toString() + ') / ' + deviceName;
+  ///
+  /// Browsers do not let a page set it. There, pass the User-Agent of the browser as
+  /// `userAgent`, so that this device is found again when logging out.
+  String get userAgent => _userAgent ?? _ascii(appName + '/' + appVersion.toString() +
+      '(KuebikoDartClient/' + libraryVersion.toString() + ') / ' + deviceName);
+
+  /// HTTP headers only take ASCII, names of devices may have more.
+  static String _ascii(String text) {
+    const Map<String, String> umlauts = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue', 'ß': 'ss'};
+    umlauts.forEach((from, to) => text = text.replaceAll(from, to));
+    return text.replaceAll(RegExp(r'[^\x20-\x7E]'), '?').trim();
+  }
 
   Uri generateApiUri(String endpoint, {Map<String, dynamic>? queryParameters}){
     Map<String, dynamic> query = {};

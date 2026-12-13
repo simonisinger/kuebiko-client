@@ -6,6 +6,7 @@ import '../kuebiko_http_client.dart';
 import '../interfaces/user.dart';
 import 'book_hints.dart';
 import 'mysql_config.dart';
+import 'redis_config.dart';
 import 'review.dart';
 import 'server_settings.dart';
 import 'smtp_config.dart';
@@ -36,13 +37,19 @@ class ServerStatus {
   final String? version;
   final DocumentationLinks? docs;
 
-  ServerStatus({required this.state, this.setup, this.version, this.docs});
+  /// Where `mysql` and `redis` are set: `environment`, `api` or null if they are still missing.
+  final Map<String, String?> connections;
+
+  ServerStatus({required this.state, this.setup, this.version, this.docs, this.connections = const {}});
 
   factory ServerStatus.fromJson(Map json) => ServerStatus(
       state: json['state'].toString(),
       setup: json['setup'] is bool ? json['setup'] : null,
       version: json['version']?.toString(),
-      docs: json['docs'] is Map ? DocumentationLinks.fromJson(json['docs']) : null
+      docs: json['docs'] is Map ? DocumentationLinks.fromJson(json['docs']) : null,
+      connections: json['connections'] is Map
+          ? (json['connections'] as Map).map((key, value) => MapEntry(key.toString(), value?.toString()))
+          : const {}
   );
 }
 
@@ -113,7 +120,9 @@ class Settings {
     double? matchThreshold,
     bool? metadataReview,
     bool? keepOriginal,
-    int? conversionTtl
+    int? conversionTtl,
+    MysqlConfig? mysqlConfig,
+    RedisConfig? redisConfig
   }) async {
     Map<String, dynamic> settings = ServerSettings(
         url: url,
@@ -127,6 +136,12 @@ class Settings {
         keepOriginal: keepOriginal,
         conversionTtl: conversionTtl
     ).toJson();
+    if (mysqlConfig != null) {
+      settings['mysql'] = mysqlConfig.toJson();
+    }
+    if (redisConfig != null) {
+      settings['redis'] = redisConfig.toJson();
+    }
     if (settings.isEmpty) {
       throw NoParameterException();
     }
@@ -138,12 +153,14 @@ class Settings {
 
   /// First setup: creates the first admin ([adminUser] with [adminPassword]) and stores the settings.
   /// Needs the token printed by `php artisan init` as [setupToken] (or as API key of the config).
-  /// The database is configured on the server through its environment, [mysqlConfig] is ignored.
+  /// The server needs [mysqlConfig] and [redisConfig] unless it was started with these connections.
+  /// `connections` of [serverStatus] tells: `environment` means they must not be sent.
   /// Returns the id of the admin.
   static Future<int> setup({
     required KuebikoHttpClient httpClient,
     SmtpConfig? smtpConfig,
-    @Deprecated('The server ignores it') MysqlConfig? mysqlConfig,
+    MysqlConfig? mysqlConfig,
+    RedisConfig? redisConfig,
     int? scanInterval,
     required Uri url,
     String? anilistToken,
@@ -170,6 +187,8 @@ class Settings {
         data: {
           ...?settings?.toJson(),
           ...ServerSettings(smtp: smtpConfig, scanInterval: scanInterval, anilistToken: anilistToken).toJson(),
+          if (mysqlConfig != null) 'mysql': mysqlConfig.toJson(),
+          if (redisConfig != null) 'redis': redisConfig.toJson(),
           'url': url.toString(),
           'admin': admin
         }

@@ -15,6 +15,9 @@ import 'package:kuebiko_client/src/models/download.dart';
 import 'package:version/version.dart';
 
 class KuebikoHttpClient {
+  /// Browsers refuse to set the User-Agent.
+  static const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
+
   final KuebikoConfig config;
   late final Dio _dio;
 
@@ -24,7 +27,9 @@ class KuebikoHttpClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          options.headers['User-Agent'] = config.userAgent;
+          if (!_isWeb) {
+            options.headers['User-Agent'] = config.userAgent;
+          }
           options.headers['Accept'] ??= 'application/json';
           if (config.apiKey != null && !options.headers.containsKey('X-API-Key')) {
             options.headers['X-API-Key'] = config.apiKey!;

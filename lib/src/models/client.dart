@@ -16,6 +16,7 @@ import '../kuebiko_http_client.dart';
 import 'book.dart';
 import 'library.dart';
 import 'series.dart';
+import 'device.dart';
 import 'settings.dart';
 import 'task.dart';
 import 'user.dart';
@@ -177,20 +178,27 @@ class KuebikoClient implements Client {
       _cacheController
   );
 
+  /// The devices the current user is logged in with; `User.tokenDelete` logs one out.
+  Future<List<Device>> devices() async {
+    Response res = await _client.get(_config.generateApiUri('/devices'));
+    return ((jsonBody(res)['devices'] as List?) ?? []).map((device) => Device.fromJson(device)).toList();
+  }
+
+  bool isCurrentDevice(Device device) => device.client == _config.userAgent;
+
   @override
   Future<void> delete() async {
-    Response res = await _client.get(_config.generateApiUri('/devices'));
-    List devices = jsonBody(res)['devices'] ?? [];
+    List<Device> devices = await this.devices();
     // the server stores the User-Agent of the device that created the key
-    Map device = devices.lastWhere(
-        (device) => device['client'] == _config.userAgent,
-        orElse: () => devices.firstWhere((device) => device['client'] == _config.deviceName)
+    Device device = devices.lastWhere(
+        isCurrentDevice,
+        orElse: () => devices.firstWhere((device) => device.client == _config.deviceName)
     );
     await _client.delete(
         _config.generateApiUri(
             '/token/delete',
             queryParameters: {
-              'token': device['id']
+              'token': device.id
             }
         )
     );

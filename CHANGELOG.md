@@ -5,9 +5,11 @@
   - upload: `KuebikoUpload.book` waits for the import job of the server, the job itself is available as `KuebikoUpload.task`; additional hints (`BookHints`) and `autoMerge`
   - scans, metadata refreshes and `scanAll`/`renewMetadataAll` return the started job (`Task`)
   - `Book.startConversion`/`conversionStatus` return the full state of a conversion, `Formats.cbz`; `ebz` and `azw3` are deprecated
-  - `setup`: setup token (parameter `setupToken` or the API key of the config), `MysqlConfig` is deprecated and ignored
+  - `setup`: setup token (parameter `setupToken` or the API key of the config), `MysqlConfig` and `RedisConfig` for servers that were started without these connections
   - `Settings.getServerSettings`, more settings in `Settings.update`, SMTP password is kept when it is not sent
   - tasks with filters and retry, reviews, `Book.update`, `Series.delete`, `User.adminDelete`/`setAnilist`, `KuebikoClient.forgetPassword`, `documentationLinks`
   - typed exceptions for 409/422 (`ConflictException`, `ValidationException`), `JobFailedException`
   - `Task.id` is the UUID of the job (String)
+  - `BookMeta.maxPage` is sent with uploads, `KuebikoClient.devices`, `ServerStatus.connections`
+  - names of devices may have umlauts; web: the `User-Agent` is left to the browser
   - fixed: user setters, sort/format parameters, `createFolder` path, binary covers, `getById` with string ids, logout
